@@ -38,29 +38,29 @@ body{font-family:-apple-system,'PingFang SC',sans-serif;background:#fff;color:va
 </div>
 <div class="wrap">
   <div class="stage">
-    <img id="mainImg" src="img/original.jpg" alt="鞋">
+    <img id="mainImg" loading="eager" src="img/original.jpg" alt="鞋">
     <div class="tag" id="mainTag">原款（藏青+烧橙）</div>
   </div>
   <div class="swatches" id="swatches"></div>
   <div class="section-title">参考图 8 款 · 2027SS 换色成品对照</div>
   <div class="grid">
-    <div class="cell"><img src="img/成品_A海风蓝调.png"><div class="cap">A 海风蓝调（图01 藏青→水漾蓝）</div></div>
-    <div class="cell"><img src="img/成品_B沙丘探索.png"><div class="cap">B 沙丘探索（图06 银→沙色）</div></div>
-    <div class="cell"><img src="img/成品_C星空蓝.png"><div class="cap">C 星空蓝（图26 荧光绿→夜空蓝）</div></div>
-    <div class="cell"><img src="img/成品_D珊瑚假日.png"><div class="cap">D 珊瑚假日（图19 粉→珊瑚粉）</div></div>
-    <div class="cell"><img src="img/成品_E水漾马卡龙.png"><div class="cap">E 水漾马卡龙（图17 紫→水漾蓝）</div></div>
-    <div class="cell"><img src="img/成品_F葡萄泡泡.png"><div class="cap">F 葡萄泡泡（图15 粉→葡萄紫）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_A海风蓝调.jpg"><div class="cap">A 海风蓝调（图01 藏青→水漾蓝）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_B沙丘探索.jpg"><div class="cap">B 沙丘探索（图06 银→沙色）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_C星空蓝.jpg"><div class="cap">C 星空蓝（图26 荧光绿→夜空蓝）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_D珊瑚假日.jpg"><div class="cap">D 珊瑚假日（图19 粉→珊瑚粉）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_E水漾马卡龙.jpg"><div class="cap">E 水漾马卡龙（图17 紫→水漾蓝）</div></div>
+    <div class="cell"><img loading="lazy" src="img/成品_F葡萄泡泡.jpg"><div class="cap">F 葡萄泡泡（图15 粉→葡萄紫）</div></div>
   </div>
   <div class="footer">轻量版 Demo · 纯静态零成本 · 后续可加 3D 旋转预览 / 实时换色 / 方案归档</div>
 </div>
 <script>
 const schemes = [
   {name:'原款', desc:'藏青+烧橙', img:'img/original.jpg', colors:['#2C3E66','#F58220','#F5F0E6']},
-  {name:'海风奶盖', desc:'藏青→水漾蓝', img:'img/自款_海风奶盖版.png', colors:['#85CED1','#F58220','#F5F0E6']},
-  {name:'泳池派对', desc:'橙线→葡萄紫', img:'img/自款_泳池派对版.png', colors:['#85CED1','#6C3B74','#F5F0E6']},
-  {name:'珊瑚假日', desc:'藏青→珊瑚粉', img:'img/自款_珊瑚假日版.png', colors:['#F29979','#D3A500','#F5F0E6']},
-  {name:'沙丘探索', desc:'藏青→沙色', img:'img/自款_沙丘探索版.png', colors:['#C9AE90','#F58220','#F5F0E6']},
-  {name:'星空探险', desc:'橙线→水漾蓝', img:'img/自款_星空探险版.png', colors:['#2B3A67','#85CED1','#F5F0E6']},
+  {name:'海风奶盖', desc:'藏青→水漾蓝', img:'img/自款_海风奶盖版.jpg', colors:['#85CED1','#F58220','#F5F0E6']},
+  {name:'泳池派对', desc:'橙线→葡萄紫', img:'img/自款_泳池派对版.jpg', colors:['#85CED1','#6C3B74','#F5F0E6']},
+  {name:'珊瑚假日', desc:'藏青→珊瑚粉', img:'img/自款_珊瑚假日版.jpg', colors:['#F29979','#D3A500','#F5F0E6']},
+  {name:'沙丘探索', desc:'藏青→沙色', img:'img/自款_沙丘探索版.jpg', colors:['#C9AE90','#F58220','#F5F0E6']},
+  {name:'星空探险', desc:'橙线→水漾蓝', img:'img/自款_星空探险版.jpg', colors:['#2B3A67','#85CED1','#F5F0E6']},
 ];
 const box = document.getElementById('swatches');
 schemes.forEach((s,i)=>{
