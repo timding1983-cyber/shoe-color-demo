@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>2027SS 童鞋配色系统 · Demo</title>
+<style>
+:root{--purple:#662D91;--orange:#F58220;--black:#1D1D1F;--gray:#6E6E73;--line:#E5E5EA;--card:#F5F5F7}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,'PingFang SC',sans-serif;background:#fff;color:var(--black)}
+.header{background:var(--black);color:#fff;padding:18px 24px}
+.header h1{font-size:20px;font-weight:600}
+.header .sub{color:#B8B8BE;font-size:12px;margin-top:4px}
+.wrap{max-width:960px;margin:0 auto;padding:20px 16px}
+.stage{position:relative;background:var(--card);border-radius:16px;overflow:hidden}
+.stage img{width:100%;display:block;transition:opacity .25s}
+.stage .tag{position:absolute;top:12px;left:12px;background:rgba(29,29,31,.78);color:#fff;padding:6px 12px;border-radius:20px;font-size:13px}
+.swatches{display:flex;gap:10px;margin:16px 0;flex-wrap:wrap}
+.sw{flex:1;min-width:110px;border-radius:12px;padding:10px;cursor:pointer;border:2px solid var(--line);background:#fff;text-align:center;transition:all .15s}
+.sw:hover{border-color:var(--orange)}
+.sw.active{border-color:var(--purple);background:var(--card)}
+.sw .dots{display:flex;justify-content:center;gap:5px;margin-bottom:8px}
+.sw .dots i{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:block}
+.sw .name{font-size:13px;font-weight:600}
+.sw .desc{font-size:11px;color:var(--gray);margin-top:3px}
+.section-title{font-size:16px;font-weight:600;margin:26px 0 12px;padding-left:10px;border-left:4px solid var(--purple)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.grid .cell{background:var(--card);border-radius:10px;overflow:hidden}
+.grid .cell img{width:100%;display:block}
+.grid .cell .cap{padding:7px 8px;font-size:11px;color:var(--gray)}
+.footer{text-align:center;color:var(--gray);font-size:11px;padding:24px 0 30px}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>2027SS 童鞋配色系统 · 效果展示</h1>
+  <div class="sub">Pantone 2027 年度色 Aqua Splash 水漾蓝 #85CED1 · AI 换色示意（非实拍）· 点击下方色卡切换</div>
+</div>
+<div class="wrap">
+  <div class="stage">
+    <img id="mainImg" src="img/original.jpg" alt="鞋">
+    <div class="tag" id="mainTag">原款（藏青+烧橙）</div>
+  </div>
+  <div class="swatches" id="swatches"></div>
+  <div class="section-title">参考图 8 款 · 2027SS 换色成品对照</div>
+  <div class="grid">
+    <div class="cell"><img src="img/成品_A海风蓝调.png"><div class="cap">A 海风蓝调（图01 藏青→水漾蓝）</div></div>
+    <div class="cell"><img src="img/成品_B沙丘探索.png"><div class="cap">B 沙丘探索（图06 银→沙色）</div></div>
+    <div class="cell"><img src="img/成品_C星空蓝.png"><div class="cap">C 星空蓝（图26 荧光绿→夜空蓝）</div></div>
+    <div class="cell"><img src="img/成品_D珊瑚假日.png"><div class="cap">D 珊瑚假日（图19 粉→珊瑚粉）</div></div>
+    <div class="cell"><img src="img/成品_E水漾马卡龙.png"><div class="cap">E 水漾马卡龙（图17 紫→水漾蓝）</div></div>
+    <div class="cell"><img src="img/成品_F葡萄泡泡.png"><div class="cap">F 葡萄泡泡（图15 粉→葡萄紫）</div></div>
+  </div>
+  <div class="footer">轻量版 Demo · 纯静态零成本 · 后续可加 3D 旋转预览 / 实时换色 / 方案归档</div>
+</div>
+<script>
+const schemes = [
+  {name:'原款', desc:'藏青+烧橙', img:'img/original.jpg', colors:['#2C3E66','#F58220','#F5F0E6']},
+  {name:'海风奶盖', desc:'藏青→水漾蓝', img:'img/自款_海风奶盖版.png', colors:['#85CED1','#F58220','#F5F0E6']},
+  {name:'泳池派对', desc:'橙线→葡萄紫', img:'img/自款_泳池派对版.png', colors:['#85CED1','#6C3B74','#F5F0E6']},
+  {name:'珊瑚假日', desc:'藏青→珊瑚粉', img:'img/自款_珊瑚假日版.png', colors:['#F29979','#D3A500','#F5F0E6']},
+  {name:'沙丘探索', desc:'藏青→沙色', img:'img/自款_沙丘探索版.png', colors:['#C9AE90','#F58220','#F5F0E6']},
+  {name:'星空探险', desc:'橙线→水漾蓝', img:'img/自款_星空探险版.png', colors:['#2B3A67','#85CED1','#F5F0E6']},
+];
+const box = document.getElementById('swatches');
+schemes.forEach((s,i)=>{
+  const el = document.createElement('div');
+  el.className = 'sw' + (i===0?' active':'');
+  el.innerHTML = '<div class="dots">' + s.colors.map(c=>'<i style="background:'+c+'"></i>').join('') + '</div>' + '<div class="name">'+s.name+'</div><div class="desc">'+s.desc+'</div>';
+  el.onclick = ()=>{
+    document.querySelectorAll('.sw').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    document.getElementById('mainImg').src = s.img;
+    document.getElementById('mainTag').textContent = s.name + '（' + s.desc + '）';
+  };
+  box.appendChild(el);
+});
+</script>
+</body>
+</html>
