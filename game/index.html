@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>消消乐 · 品牌 demo</title>
+<style>
+:root{--purple:#662D91;--orange:#F58220;--bg:#0F0B26;--card:#1A1433;--line:#3A2E63}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:'PingFang SC',sans-serif;background:linear-gradient(160deg,#0B0920,#141031);color:#E8E6F5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px;user-select:none;-webkit-user-select:none}
+h1{font-size:24px;letter-spacing:2px;margin:10px 0 4px;background:linear-gradient(90deg,#fff,#C9A8E8);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-size:12px;color:#9B8FC4;margin-bottom:12px}
+.hud{display:flex;gap:14px;width:100%;max-width:420px;justify-content:space-between;margin-bottom:12px}
+.hud .box{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
+.hud .v{font-size:20px;font-weight:700;color:var(--orange)}
+.hud .l{font-size:11px;color:#9B8FC4;margin-top:2px}
+#board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.cell{aspect-ratio:1;background:#241B4D;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;transition:transform .12s;position:relative}
+.cell.sel{outline:3px solid var(--orange);transform:scale(1.06)}
+.cell.boom{animation:boom .3s ease-out}
+@keyframes boom{0%{transform:scale(1)}50%{transform:scale(1.35);opacity:.6}100%{transform:scale(0);opacity:0}}
+#banner{position:fixed;top:40%;left:50%;transform:translate(-50%,-50%);background:rgba(20,14,44,.95);border:1px solid var(--orange);border-radius:16px;padding:22px 30px;text-align:center;z-index:99;display:none}
+#banner .big{font-size:26px;font-weight:700;color:var(--orange);margin-bottom:8px}
+#banner .code{font-size:15px;color:#D8CFF0;word-break:break-all;margin:8px 0}
+#banner button{margin-top:12px;padding:10px 26px;border:none;border-radius:22px;background:var(--purple);color:#fff;font-size:15px;cursor:pointer}
+.hint{font-size:11px;color:#6F6594;margin-top:10px;text-align:center}
+</style>
+</head>
+<body>
+<h1>宠萌消消乐</h1>
+<div class="sub">AI 生成 · 单文件 · 断网可玩 · 60 秒挑战</div>
+<div class="hud">
+  <div class="box"><div class="v" id="score">0</div><div class="l">分数</div></div>
+  <div class="box"><div class="v" id="combo">x1</div><div class="l">连击</div></div>
+  <div class="box"><div class="v" id="time">60</div><div class="l">剩余秒</div></div>
+</div>
+<div id="board"></div>
+<div class="hint">点击相邻两个格子交换 · 三连及以上消除 · 连锁得分翻倍</div>
+<div id="banner">
+  <div class="big" id="bTitle">时间到！</div>
+  <div id="bScore" style="font-size:15px;color:#D8CFF0"></div>
+  <div class="code" id="bCode"></div>
+  <button onclick="restart()">再来一局</button>
+</div>
+<script>
+const COLS=7, ROWS=8, ANIMALS=['🐱','🐶','🐰','🦊','🐻','🐼'];
+const STORE_KEY='_secret_key_v1';
+let board=[], sel=null, score=0, combo=0, timeLeft=60, timer=null, busy=false, over=false;
+function secretKey(){ let k=localStorage.getItem(STORE_KEY); if(!k){ k=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem(STORE_KEY,k);} return k; }
+function rand(n){ return Math.floor(Math.random()*n); }
+function newBoard(){ board=[]; for(let r=0;r<ROWS;r++){ board.push([]); for(let c=0;c<COLS;c++){ board[r].push(rand(ANIMALS.length)); } } resolveDead(); }
+function findMatches(){
+  const mark=new Set();
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS-2;c++){ if(board[r][c]===board[r][c+1]&&board[r][c]===board[r][c+2]){ mark.add(r+','+c); mark.add(r+','+(c+1)); mark.add(r+','+(c+2)); } }
+  for(let c=0;c<COLS;c++) for(let r=0;r<ROWS-2;r++){ if(board[r][c]===board[r+1][c]&&board[r][c]===board[r+2][c]){ mark.add(r+','+c); mark.add((r+1)+','+c); mark.add((r+2)+','+c); } }
+  return [...mark].map(s=>s.split(',').map(Number));
+}
+function hasMove(){ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const a=board[r][c]; if(c+2<COLS&&board[r][c+1]===a&&((c+3<COLS&&board[r][c+2]===a&&(board[r][c+3]!==undefined&&true)))); } return existsSimple(); }
+function existsSimple(){ for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const v=board[r][c]; if(c+2<COLS&&board[r][c+1]===v){ if((c-1>=0&&board[r][c-1]===v)||(c+3<COLS&&board[r][c+2]===v)) return true; if(r-1>=0&&board[r-1][c+2]===v) return true; if(r+1<ROWS&&board[r+1][c+2]===v) return true; if(r-1>=0&&board[r-1][c+1]===v&&c+2<COLS&&board[r][c+2]===v) return true; } if(r+2<ROWS&&board[r+1][c]===v){ if((r-1>=0&&board[r-1][c]===v)||(r+3<ROWS&&board[r+2][c]===v)) return true; if(c-1>=0&&board[r+2][c-1]===v) return true; if(c+1<COLS&&board[r+2][c+1]===v) return true; } }
+  return false;
+}
+function resolveDead(){ if(!existsSimple()){ const vals=board.flat(); for(let i=vals.length-1;i>0;i--){ const j=rand(i+1); [vals[i],vals[j]]=[vals[j],vals[i]]; } let k=0; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) board[r][c]=vals[k++]; } }
+function gravity(){ for(let c=0;c<COLS;c++){ const col=[]; for(let r=ROWS-1;r>=0;r--){ if(board[r][c]!==null) col.push(board[r][c]); } while(col.length<ROWS) col.push(rand(ANIMALS.length)); for(let r=ROWS-1;r>=0;r--) board[r][c]=col[ROWS-1-r]; } }
+function hashStr(str){ let h=5381; for(let i=0;i<str.length;i++){ h=((h<<5)+h+str.charCodeAt(i))>>>0; } return h.toString(36); }
+function genCode(scoreVal,nonce){ const store='001', payload=scoreVal+'|'+nonce+'|'+store+'|'+secretKey(); const hv=hashStr(payload); const chars='ABCDEFGHJKMNPQRSTUVWXYZ23456789'; let rnd=''; for(let i=0;i<6;i++) rnd+=chars[rand(chars.length)]; return rnd+'-'+hv.slice(0,2).toUpperCase(); }
+function render(){ const bd=document.getElementById('board'); bd.innerHTML=''; for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){ const d=document.createElement('div'); d.className='cell'; if(sel&&sel[0]===r&&sel[1]===c) d.classList.add('sel'); d.textContent=board[r][c]===null?'':ANIMALS[board[r][c]]; d.dataset.r=r; d.dataset.c=c; d.onclick=()=>tap(r,c); bd.appendChild(d); } }
+function tap(r,c){ if(busy||over) return; if(!sel){ sel=[r,c]; render(); return; } const [sr,sc]=sel; if(Math.abs(sr-r)+Math.abs(sc-c)!==1){ sel=[r,c]; render(); return; } sel=null; trySwap(sr,sc,r,c); }
+function trySwap(r1,c1,r2,c2){ busy=true; [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); setTimeout(()=>{ const m=findMatches(); if(m.length){ processMatches(m); } else { [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); busy=false; } },150); }
+function processMatches(m){ combo++; let gained=0; m.forEach(([r,c])=>{ const d=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); if(d) d.classList.add('boom'); }); setTimeout(()=>{ m.forEach(([r,c])=>{ board[r][c]=null; }); gravity(); render(); const m2=findMatches(); if(m2.length){ processMatches(m2); } else { const base=m.length*10*combo; score+=base; updateHud(); resolveDead(); render(); busy=false; } },320); }
+function updateHud(){ document.getElementById('score').textContent=score; document.getElementById('combo').textContent='x'+(combo||1); }
+function tick(){ timeLeft--; document.getElementById('time').textContent=timeLeft; if(timeLeft<=0) end(); }
+function end(){ over=true; clearInterval(timer); const nonce=Math.random().toString(36).slice(2,8); const code=genCode(score,nonce); document.getElementById('bTitle').textContent='时间到！'; document.getElementById('bScore').textContent='本局得分：'+score; document.getElementById('bCode').textContent='兑奖码：'+code; document.getElementById('banner').style.display='block'; }
+function restart(){ score=0; combo=0; timeLeft=60; over=false; sel=null; busy=false; newBoard(); updateHud(); document.getElementById('time').textContent=60; document.getElementById('banner').style.display='none'; render(); clearInterval(timer); timer=setInterval(tick,1000); }
+newBoard(); updateHud(); render(); timer=setInterval(tick,1000);
+</script>
+</body>
+</html>
