@@ -33,6 +33,7 @@ h1{font-size:24px;letter-spacing:2px;margin:10px 0 4px;background:linear-gradien
   <div class="box"><div class="v" id="score">0</div><div class="l">分数</div></div>
   <div class="box"><div class="v" id="combo">x1</div><div class="l">连击</div></div>
   <div class="box"><div class="v" id="time">60</div><div class="l">剩余秒</div></div>
+  <div class="box" onclick="toggleMute()"><div class="v" id="muteIcon">🔊</div><div class="l">音效</div></div>
 </div>
 <div id="board"></div>
 <div class="hint">点击相邻两个格子交换 · 三连及以上消除 · 连锁得分翻倍</div>
@@ -43,6 +44,20 @@ h1{font-size:24px;letter-spacing:2px;margin:10px 0 4px;background:linear-gradien
   <button onclick="restart()">再来一局</button>
 </div>
 <script>
+// ===== 音效引擎（Web Audio 实时合成，断网可用）=====
+let audioCtx=null, muted=false, bgmTimer=null;
+function ensureAudio(){ if(!audioCtx){ try{ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } if(audioCtx&&audioCtx.state==='suspended') audioCtx.resume(); }
+function tone(freq,dur,type,vol,when){ if(!audioCtx||muted) return; const t=when||audioCtx.currentTime; const o=audioCtx.createOscillator(); const g=audioCtx.createGain(); o.type=type||'sine'; o.frequency.value=freq; g.gain.setValueAtTime(vol||0.15,t); g.gain.exponentialRampToValueAtTime(0.001,t+(dur||0.15)); o.connect(g); g.connect(audioCtx.destination); o.start(t); o.stop(t+(dur||0.15)+0.05); }
+function playSwap(){ ensureAudio(); tone(440,0.08,'triangle',0.12); tone(330,0.1,'triangle',0.1); }
+function playMatch(combo){ ensureAudio(); const base=523.25*Math.pow(1.06,Math.min(combo,8)); [0,4,7].forEach((st,i)=>tone(base*Math.pow(2,st/12),0.18,'sine',0.18/(i+1),audioCtx.currentTime+i*0.05)); }
+function playTick(){ ensureAudio(); tone(880,0.05,'square',0.08); }
+function playEnd(){ ensureAudio(); [523.25,392,329.63,261.63].forEach((f,i)=>tone(f,0.3,'sine',0.2,audioCtx.currentTime+i*0.15)); }
+function startBGM(){ if(bgmTimer||muted) return; ensureAudio(); if(!audioCtx) return; const notes=[261.63,329.63,392,523.25,392,329.63,349.23,440]; let i=0; bgmTimer=setInterval(()=>{ if(muted||!audioCtx){ return; } tone(notes[i%notes.length],0.35,'sine',0.045); tone(notes[i%notes.length]/2,0.35,'triangle',0.035); i++; },420); }
+function stopBGM(){ clearInterval(bgmTimer); bgmTimer=null; }
+function toggleMute(){ muted=!muted; document.getElementById('muteIcon').textContent=muted?'🔇':'🔊'; if(muted){ stopBGM(); } else { startBGM(); } }
+// 首次交互启动 BGM
+document.addEventListener('touchstart',()=>{ startBGM(); },{once:false});
+document.addEventListener('click',()=>{ startBGM(); });
 const COLS=7, ROWS=8, ANIMALS=['🐱','🐶','🐰','🦊','🐻','🐼'];
 const STORE_KEY='_secret_key_v1';
 let board=[], sel=null, score=0, combo=0, timeLeft=60, timer=null, busy=false, over=false;
@@ -73,12 +88,12 @@ boardEl.addEventListener('touchstart',e=>{ if(busy||over) return; const t=e.touc
 boardEl.addEventListener('touchmove',e=>{ if(!tStart||!tEl) return; const t=e.touches[0]; const dx=t.clientX-tStart.x, dy=t.clientY-tStart.y; tEl.style.transform='translate('+dx+'px,'+dy+'px) scale(1.12)'; },{passive:true});
 boardEl.addEventListener('touchend',e=>{ if(!tStart||!tEl) return; tEl.style.transform=''; tEl.style.zIndex=''; const t=e.changedTouches[0]; const dx=t.clientX-tStart.x, dy=t.clientY-tStart.y; const r=parseInt(tEl.dataset.r), c=parseInt(tEl.dataset.c); let tr=r, tc=c; if(Math.abs(dx)>Math.abs(dy)){ tc=c+(dx>0?1:-1); } else { tr=r+(dy>0?1:-1); } tStart=null; tEl=null; if(tr>=0&&tr<ROWS&&tc>=0&&tc<COLS&&(tr!==r||tc!==c)){ sel=null; trySwap(r,c,tr,tc); } },{passive:true});
 boardEl.addEventListener('touchcancel',()=>{ if(tEl){ tEl.style.transform=''; tEl.style.zIndex=''; } tStart=null; tEl=null; },{passive:true});
-function trySwap(r1,c1,r2,c2){ busy=true; [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); setTimeout(()=>{ const m=findMatches(); if(m.length){ processMatches(m); } else { [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); busy=false; } },150); }
-function processMatches(m){ combo++; let gained=0; m.forEach(([r,c])=>{ const d=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); if(d) d.classList.add('boom'); }); setTimeout(()=>{ m.forEach(([r,c])=>{ board[r][c]=null; }); gravity(); render(); const m2=findMatches(); if(m2.length){ processMatches(m2); } else { const base=m.length*10*combo; score+=base; updateHud(); resolveDead(); render(); busy=false; } },320); }
+function trySwap(r1,c1,r2,c2){ busy=true; playSwap(); [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); setTimeout(()=>{ const m=findMatches(); if(m.length){ processMatches(m); } else { [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); busy=false; } },150); }
+function processMatches(m){ combo++; playMatch(combo); let gained=0; m.forEach(([r,c])=>{ const d=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); if(d) d.classList.add('boom'); }); setTimeout(()=>{ m.forEach(([r,c])=>{ board[r][c]=null; }); gravity(); render(); const m2=findMatches(); if(m2.length){ processMatches(m2); } else { const base=m.length*10*combo; score+=base; updateHud(); resolveDead(); render(); busy=false; } },320); }
 function updateHud(){ document.getElementById('score').textContent=score; document.getElementById('combo').textContent='x'+(combo||1); }
-function tick(){ timeLeft--; document.getElementById('time').textContent=timeLeft; if(timeLeft<=0) end(); }
-function end(){ over=true; clearInterval(timer); const nonce=Math.random().toString(36).slice(2,8); const code=genCode(score,nonce); document.getElementById('bTitle').textContent='时间到！'; document.getElementById('bScore').textContent='本局得分：'+score; document.getElementById('bCode').textContent='兑奖码：'+code; document.getElementById('banner').style.display='block'; }
-function restart(){ score=0; combo=0; timeLeft=60; over=false; sel=null; busy=false; newBoard(); updateHud(); document.getElementById('time').textContent=60; document.getElementById('banner').style.display='none'; render(); clearInterval(timer); timer=setInterval(tick,1000); }
+function tick(){ timeLeft--; if(timeLeft<=5&&timeLeft>0) playTick(); document.getElementById('time').textContent=timeLeft; if(timeLeft<=0) end(); }
+function end(){ over=true; stopBGM(); playEnd(); clearInterval(timer); const nonce=Math.random().toString(36).slice(2,8); const code=genCode(score,nonce); document.getElementById('bTitle').textContent='时间到！'; document.getElementById('bScore').textContent='本局得分：'+score; document.getElementById('bCode').textContent='兑奖码：'+code; document.getElementById('banner').style.display='block'; }
+function restart(){ score=0; startBGM(); combo=0; timeLeft=60; over=false; sel=null; busy=false; newBoard(); updateHud(); document.getElementById('time').textContent=60; document.getElementById('banner').style.display='none'; render(); clearInterval(timer); timer=setInterval(tick,1000); }
 newBoard(); updateHud(); render(); timer=setInterval(tick,1000);
 </script>
 </body>
