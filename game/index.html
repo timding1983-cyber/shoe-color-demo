@@ -7,15 +7,15 @@
 <style>
 :root{--purple:#662D91;--orange:#F58220;--bg:#0F0B26;--card:#1A1433;--line:#3A2E63}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-body{font-family:'PingFang SC',sans-serif;background:linear-gradient(160deg,#0B0920,#141031);color:#E8E6F5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px;user-select:none;-webkit-user-select:none}
+html,body{overscroll-behavior:none}body{position:fixed;width:100%;overflow:hidden;font-family:'PingFang SC',sans-serif;background:linear-gradient(160deg,#0B0920,#141031);color:#E8E6F5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:16px;user-select:none;-webkit-user-select:none}
 h1{font-size:24px;letter-spacing:2px;margin:10px 0 4px;background:linear-gradient(90deg,#fff,#C9A8E8);-webkit-background-clip:text;background-clip:text;color:transparent}
 .sub{font-size:12px;color:#9B8FC4;margin-bottom:12px}
 .hud{display:flex;gap:14px;width:100%;max-width:420px;justify-content:space-between;margin-bottom:12px}
 .hud .box{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .hud .v{font-size:20px;font-weight:700;color:var(--orange)}
 .hud .l{font-size:11px;color:#9B8FC4;margin-top:2px}
-#board{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
-.cell{aspect-ratio:1;background:#241B4D;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;transition:transform .12s;position:relative}
+#board{display:grid;touch-action:none;grid-template-columns:repeat(7,1fr);gap:5px;width:100%;max-width:420px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.cell{aspect-ratio:1;touch-action:none;background:#241B4D;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:30px;cursor:pointer;transition:transform .12s;position:relative}
 .cell.sel{outline:3px solid var(--orange);transform:scale(1.06)}
 .cell.boom{animation:boom .3s ease-out}
 @keyframes boom{0%{transform:scale(1)}50%{transform:scale(1.35);opacity:.6}100%{transform:scale(0);opacity:0}}
@@ -28,12 +28,14 @@ h1{font-size:24px;letter-spacing:2px;margin:10px 0 4px;background:linear-gradien
 </head>
 <body>
 <h1>宠萌消消乐</h1>
+<div class="sub" id="levelTag">第 1 关 · 目标 800 分 · 连击奖励时间</div>
 <div class="sub">AI 生成 · 单文件 · 断网可玩 · 60 秒挑战</div>
 <div class="hud">
-  <div class="box"><div class="v" id="score">0</div><div class="l">分数</div></div>
+  <div class="box"><div class="v" id="score">0</div><div class="l">分数 / 目标 <span id="target">800</span></div></div>
   <div class="box"><div class="v" id="combo">x1</div><div class="l">连击</div></div>
   <div class="box"><div class="v" id="time">60</div><div class="l">剩余秒</div></div>
   <div class="box" onclick="toggleMute()"><div class="v" id="muteIcon">🔊</div><div class="l">音效</div></div>
+  <div class="box" onclick="restart()"><div class="v">🔄</div><div class="l">重来</div></div>
 </div>
 <div id="board"></div>
 <div class="hint">点击相邻两个格子交换 · 三连及以上消除 · 连锁得分翻倍</div>
@@ -60,7 +62,7 @@ document.addEventListener('touchstart',()=>{ startBGM(); },{once:false});
 document.addEventListener('click',()=>{ startBGM(); });
 const COLS=7, ROWS=8, ANIMALS=['🐱','🐶','🐰','🦊','🐻','🐼'];
 const STORE_KEY='_secret_key_v1';
-let board=[], sel=null, score=0, combo=0, timeLeft=60, timer=null, busy=false, over=false;
+let board=[], sel=null, score=0, combo=0, timeLeft=60, timer=null, busy=false, over=false; let level=1, levelScore=0; const LEVELS=[{t:800},{t:1500},{t:2600}]; const TARGET=()=>LEVELS[Math.min(level-1,2)].t;
 function secretKey(){ let k=localStorage.getItem(STORE_KEY); if(!k){ k=Array.from(crypto.getRandomValues(new Uint8Array(16))).map(b=>b.toString(16).padStart(2,'0')).join(''); localStorage.setItem(STORE_KEY,k);} return k; }
 function rand(n){ return Math.floor(Math.random()*n); }
 function newBoard(){ board=[]; for(let r=0;r<ROWS;r++){ board.push([]); for(let c=0;c<COLS;c++){ board[r].push(rand(ANIMALS.length)); } } resolveDead(); }
@@ -89,10 +91,13 @@ boardEl.addEventListener('touchmove',e=>{ if(!tStart||!tEl) return; const t=e.to
 boardEl.addEventListener('touchend',e=>{ if(!tStart||!tEl) return; tEl.style.transform=''; tEl.style.zIndex=''; const t=e.changedTouches[0]; const dx=t.clientX-tStart.x, dy=t.clientY-tStart.y; const r=parseInt(tEl.dataset.r), c=parseInt(tEl.dataset.c); let tr=r, tc=c; if(Math.abs(dx)>Math.abs(dy)){ tc=c+(dx>0?1:-1); } else { tr=r+(dy>0?1:-1); } tStart=null; tEl=null; if(tr>=0&&tr<ROWS&&tc>=0&&tc<COLS&&(tr!==r||tc!==c)){ sel=null; trySwap(r,c,tr,tc); } },{passive:true});
 boardEl.addEventListener('touchcancel',()=>{ if(tEl){ tEl.style.transform=''; tEl.style.zIndex=''; } tStart=null; tEl=null; },{passive:true});
 function trySwap(r1,c1,r2,c2){ busy=true; playSwap(); [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); setTimeout(()=>{ const m=findMatches(); if(m.length){ processMatches(m); } else { [board[r1][c1],board[r2][c2]]=[board[r2][c2],board[r1][c1]]; render(); busy=false; } },150); }
-function processMatches(m){ combo++; playMatch(combo); let gained=0; m.forEach(([r,c])=>{ const d=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); if(d) d.classList.add('boom'); }); setTimeout(()=>{ m.forEach(([r,c])=>{ board[r][c]=null; }); gravity(); render(); const m2=findMatches(); if(m2.length){ processMatches(m2); } else { const base=m.length*10*combo; score+=base; updateHud(); resolveDead(); render(); busy=false; } },320); }
+function processMatches(m){ combo++; playMatch(combo); let gained=0; m.forEach(([r,c])=>{ const d=document.querySelector('.cell[data-r="'+r+'"][data-c="'+c+'"]'); if(d) d.classList.add('boom'); }); setTimeout(()=>{ m.forEach(([r,c])=>{ board[r][c]=null; }); gravity(); render(); const m2=findMatches(); if(m2.length){ processMatches(m2); } else { const base=m.length*10*combo; score+=base; const tBonus=(m.length-2)*2+Math.max(0,combo-1); if(tBonus>0){ timeLeft=Math.min(99,timeLeft+tBonus); document.getElementById('time').textContent=timeLeft; } updateHud(); checkLevel(); resolveDead(); render(); busy=false; } },320); }
 function updateHud(){ document.getElementById('score').textContent=score; document.getElementById('combo').textContent='x'+(combo||1); }
 function tick(){ timeLeft--; if(timeLeft<=5&&timeLeft>0) playTick(); document.getElementById('time').textContent=timeLeft; if(timeLeft<=0) end(); }
-function end(){ over=true; stopBGM(); playEnd(); clearInterval(timer); const nonce=Math.random().toString(36).slice(2,8); const code=genCode(score,nonce); document.getElementById('bTitle').textContent='时间到！'; document.getElementById('bScore').textContent='本局得分：'+score; document.getElementById('bCode').textContent='兑奖码：'+code; document.getElementById('banner').style.display='block'; }
+function checkLevel(){ if(score>=TARGET()&&level<3){ level++; levelScore=score; startLevel(); return; } if(score>=TARGET()&&level===3){ win(); } }
+function win(){ over=true; clearInterval(timer); stopBGM(); playEnd(); document.getElementById('bTitle').textContent='🎉 三关全通！'; document.getElementById('bScore').textContent='总分：'+score; document.getElementById('bCode').textContent='你已通关全部关卡'; document.getElementById('banner').style.display='block'; }
+function startLevel(){ document.getElementById('levelTag').textContent='第 '+level+' 关 · 目标 '+TARGET()+' 分'; document.getElementById('target').textContent=TARGET(); timeLeft=60; document.getElementById('time').textContent=60; newBoard(); render(); }
+function end(){ over=true; stopBGM(); playEnd(); clearInterval(timer); const nonce=Math.random().toString(36).slice(2,8); const code=genCode(score,nonce); document.getElementById('bTitle').textContent='时间到！'; document.getElementById('bScore').textContent='第 '+level+' 关得分：'+score+' / 目标 '+TARGET()+'（差 '+(TARGET()-score)+' 分）'; document.getElementById('bCode').textContent='兑奖码：'+code; document.getElementById('banner').style.display='block'; }
 function restart(){ score=0; startBGM(); combo=0; timeLeft=60; over=false; sel=null; busy=false; newBoard(); updateHud(); document.getElementById('time').textContent=60; document.getElementById('banner').style.display='none'; render(); clearInterval(timer); timer=setInterval(tick,1000); }
 newBoard(); updateHud(); render(); timer=setInterval(tick,1000);
 </script>
